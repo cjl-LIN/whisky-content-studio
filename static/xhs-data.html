@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小红书数据复盘 · Whisky Content Studio</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .xd-wrap { max-width:1180px; margin:0 auto; padding:22px 20px 80px; }
+  .xd-card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin:18px 0; box-shadow:0 2px 8px rgba(122,31,43,.04); }
+  .xd-card h2 { font-size:15px; margin:0 0 14px; color:var(--wine); letter-spacing:.3px; }
+  .xd-stats { display:flex; gap:26px; flex-wrap:wrap; }
+  .xd-stat b { display:block; font-size:24px; font-weight:700; color:var(--ink); line-height:1.2; }
+  .xd-stat span { font-size:12px; color:var(--muted); }
+  .xd-drop { border:2px dashed var(--line); border-radius:12px; padding:26px 18px; text-align:center; color:var(--muted);
+             font-size:13px; cursor:pointer; transition:.15s; background:#fffdfa; }
+  .xd-drop:hover, .xd-drop.over { border-color:var(--amber); background:#fdf7ee; color:var(--ink); }
+  .xd-drop b { color:var(--wine); }
+  .xd-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .xd-btn { font:inherit; font-size:13px; font-weight:600; padding:7px 14px; border-radius:999px; cursor:pointer;
+            border:1px solid var(--wine); background:var(--wine); color:#fff; }
+  .xd-btn:hover { background:#8d2734; }
+  .xd-btn.ghost { background:#fff; color:var(--wine); }
+  .xd-btn.ghost:hover { background:#fdf2f4; }
+  .xd-btn:disabled { opacity:.5; cursor:not-allowed; }
+  .xd-msg { font-size:13px; margin-top:12px; min-height:18px; }
+  .xd-msg.ok { color:#2f6b45; } .xd-msg.err { color:#b3453a; } .xd-msg.busy { color:var(--muted); }
+  table.xd-tbl { width:100%; border-collapse:collapse; font-size:13px; }
+  table.xd-tbl th, table.xd-tbl td { padding:8px 9px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  table.xd-tbl th:first-child, table.xd-tbl td:first-child { text-align:left; white-space:normal; min-width:220px; }
+  table.xd-tbl thead th { position:sticky; top:0; background:#fbf6ef; color:var(--muted); font-weight:600; font-size:12px; cursor:pointer; }
+  table.xd-tbl thead th:hover { color:var(--wine); }
+  table.xd-tbl tbody tr:hover { background:#fffdf8; }
+  .xd-files { list-style:none; margin:0; padding:0; font-size:13px; }
+  .xd-files li { padding:6px 0; border-bottom:1px dashed var(--line); display:flex; justify-content:space-between; gap:12px; }
+  .xd-files li:last-child { border-bottom:0; }
+  .xd-files .muted, .muted { color:var(--muted); }
+  .xd-note { font-size:12.5px; line-height:1.9; color:var(--muted); }
+  .xd-note code { background:#f6efe4; padding:1px 5px; border-radius:5px; color:var(--ink); font-size:12px; }
+  .xd-pill { display:inline-block; font-size:11px; font-weight:600; border-radius:999px; padding:1px 8px;
+             background:#e8f4ec; color:#2f6b45; border:1px solid #b9dfc7; }
+  .xd-pill.none { background:#f2f2f0; color:#777; border-color:var(--line); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">📊 小红书数据复盘</div>
+  <div class="sub">手动导出 → 本地入库 → 内容侧对账</div>
+  <button class="btn top-nav" onclick="location.href='/#/'" title="回到任务列表">← 任务列表</button>
+</header>
+
+<div class="xd-wrap">
+
+  <div class="xd-card">
+    <h2>数据状态</h2>
+    <div class="xd-stats" id="stats">
+      <div class="xd-stat"><b>—</b><span>快照</span></div>
+    </div>
+    <div class="xd-row" style="margin-top:18px">
+      <button class="xd-btn" id="btn-import">↻ 立即导入 inbox</button>
+      <button class="xd-btn ghost" id="btn-refresh">刷新</button>
+      <span class="xd-msg" id="msg"></span>
+    </div>
+  </div>
+
+  <div class="xd-card">
+    <h2>上传导出文件</h2>
+    <div class="xd-drop" id="drop">
+      把小红书导出的 <b>.csv</b> / <b>.xlsx</b> 拖进来，或 <b>点击选择文件</b><br>
+      <span class="muted" style="font-size:12px">落盘到 ~/xhs-data/inbox 后立即入库，原始文件归档到 imported/</span>
+    </div>
+    <input type="file" id="file" accept=".csv,.xlsx,.xls,.txt" style="display:none" multiple>
+  </div>
+
+  <div class="xd-card">
+    <h2>inbox 待导入（<span id="inbox-n">0</span>）</h2>
+    <ul class="xd-files" id="inbox-list"><li class="muted">（空）</li></ul>
+    <div class="xd-note" style="margin-top:10px">inbox 空着是正常状态：导入成功即归档。每天 09:40 有定时任务自动扫这个目录。</div>
+  </div>
+
+  <div class="xd-card">
+    <h2>最新快照 · 笔记排行 <span class="muted" style="font-weight:400;font-size:12px">（点表头排序）</span></h2>
+    <div style="overflow:auto; max-height:70vh">
+      <table class="xd-tbl" id="tbl">
+        <thead><tr>
+          <th data-k="title">标题</th>
+          <th data-k="publish_date">发布</th>
+          <th data-k="data_date">快照日</th>
+          <th data-k="exposures">曝光</th>
+          <th data-k="views">观看</th>
+          <th data-k="cover_ctr">点击率</th>
+          <th data-k="likes">赞</th>
+          <th data-k="collects">藏</th>
+          <th data-k="comments">评</th>
+          <th data-k="shares">分享</th>
+          <th data-k="followers">涨粉</th>
+          <th data-k="duration">时长</th>
+          <th data-k="cid">内容ID</th>
+          <th data-k="match">对齐</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="xd-note" id="tbl-empty" style="margin-top:12px">还没有数据。先导出一份丢进来。</div>
+  </div>
+
+  <div class="xd-card">
+    <h2>已发布但没出现在导出里 <span class="muted" id="miss-n" style="font-weight:400;font-size:12px"></span></h2>
+    <ul class="xd-files" id="miss-list"><li class="muted">—</li></ul>
+    <div class="xd-note" style="margin-top:10px">
+      通常三种原因：导出时间范围没覆盖到、笔记审核中 / 仅自己可见、或者发布时手改过标题（这时会落到「相似」而不是「精确」）。<br>
+      这个列表是账号侧的体检信号：后台显示发了、平台侧查不到，就值得盯一下。
+    </div>
+  </div>
+
+  <div class="xd-card">
+    <h2>怎么用</h2>
+    <div class="xd-note">
+      1. 小红书「创作服务平台 → 数据中心」导出笔记数据（一次导 30 天即可）<br>
+      2. 把文件拖到上面的上传区，或直接丢进 <code>~/xhs-data/inbox/</code><br>
+      3. 每天 <code>09:40</code> 自动导入；也可以随时点「立即导入」<br>
+      <br>
+      去重按文件 sha256：同一个文件重复导入会跳过；同一条笔记在不同快照各留一条，能看衰减曲线。<br>
+      原始行全部存进 <code>raw_json</code>，小红书改版换列名也不丢数据（届时跑 <code>import_xhs.py --headers</code> 看映射）。
+    </div>
+  </div>
+
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const fmt = (v) => (v === null || v === undefined || v === "") ? "—" : v;
+let ROWS = [], SORT = { k: "views", dir: -1 };
+
+function statHtml(st) {
+  const cov = st.coverage || null;
+  const bits = [
+    [st.snapshots, "快照"],
+    [st.records, "记录"],
+    [st.notes, "笔记"],
+    [cov ? `${cov.covered}/${cov.published}` : "—", "覆盖已发布"],
+    [st.last_imported_at || "—", "最近导入"]
+  ];
+  return bits.map(([v, label]) => `<div class="xd-stat"><b>${v}</b><span>${label}</span></div>`).join("");
+}
+
+function renderTable() {
+  const tb = $("#tbl tbody");
+  const rows = ROWS.slice().sort((a, b) => {
+    const k = SORT.k;
+    let x = a[k], y = b[k];
+    if (k === "title" || k === "publish_date" || k === "data_date" || k === "cid" || k === "match") {
+      x = (x || "") + ""; y = (y || "") + "";
+      return x < y ? SORT.dir : x > y ? -SORT.dir : 0;
+    }
+    x = (x === null || x === undefined) ? -1 : Number(x);
+    y = (y === null || y === undefined) ? -1 : Number(y);
+    return (x - y) * SORT.dir;
+  });
+  tb.innerHTML = rows.map((r) => `<tr>
+      <td title="${(r.title || "").replace(/"/g, "&quot;")}">${(r.title || r.note_key || "")}</td>
+      <td>${fmt(r.publish_date)}</td>
+      <td>${fmt(r.data_date)}</td>
+      <td>${fmt(r.exposures)}</td>
+      <td>${fmt(r.views)}</td>
+      <td>${r.cover_ctr === null || r.cover_ctr === undefined ? "—" : r.cover_ctr + "%"}</td>
+      <td>${fmt(r.likes)}</td>
+      <td>${fmt(r.collects)}</td>
+      <td>${fmt(r.comments)}</td>
+      <td>${fmt(r.shares)}</td>
+      <td>${fmt(r.followers)}</td>
+      <td>${fmt(r.duration)}</td>
+      <td>${r.cid ? `<span class="xd-pill">${r.cid}</span>` : `<span class="xd-pill none">未匹配</span>`}</td>
+      <td class="muted" style="font-size:11.5px">${r.match ? r.match + (r.score < 1 ? " " + r.score : "") : "—"}</td>
+    </tr>`).join("");
+  $("#tbl-empty").style.display = rows.length ? "none" : "block";
+}
+
+function applyStatus(st) {
+  $("#stats").innerHTML = statHtml(st);
+  ROWS = st.latest || [];
+  renderTable();
+  const cov = st.coverage || { missing: [] };
+  const miss = cov.missing || [];
+  $("#miss-n").textContent = miss.length ? `（${miss.length} 篇）` : "";
+  $("#miss-list").innerHTML = miss.length
+    ? miss.map((m) => `<li><span>${m.title}</span><span class="muted">${m.content_id} · ${m.published_at}</span></li>`).join("")
+    : `<li class="muted">全部对上了</li>`;
+  const files = st.inbox || [];
+  $("#inbox-n").textContent = files.length;
+  $("#inbox-list").innerHTML = files.length
+    ? files.map((f) => `<li><span>${f.name}</span><span class="muted">${(f.size / 1024).toFixed(1)} KB · ${f.mtime}</span></li>`).join("")
+    : `<li class="muted">（空）</li>`;
+}
+
+function say(text, kind) {
+  const el = $("#msg");
+  el.textContent = text;
+  el.className = "xd-msg " + (kind || "");
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/xhs-data/status");
+    applyStatus(await r.json());
+  } catch (e) {
+    say("读取状态失败：" + e, "err");
+  }
+}
+
+async function doImport() {
+  const btn = $("#btn-import");
+  btn.disabled = true;
+  say("导入中…", "busy");
+  try {
+    const r = await fetch("/api/xhs-data/import", { method: "POST" });
+    const data = await r.json();
+    applyStatus(data.status);
+    const res = data.results || [];
+    if (!res.length) say("inbox 里没有文件（这是正常状态）", "ok");
+    else {
+      const ok = res.filter((x) => x.status === "imported").length;
+      const skip = res.filter((x) => x.status === "skipped-duplicate").length;
+      const bad = res.filter((x) => x.status === "error");
+      say(`导入完成：${ok} 个成功、${skip} 个重复跳过${bad.length ? "、" + bad.length + " 个失败：" + bad.map((b) => b.reason).join("；") : ""}`,
+          bad.length ? "err" : "ok");
+    }
+  } catch (e) {
+    say("导入失败：" + e, "err");
+  }
+  btn.disabled = false;
+}
+
+async function uploadFiles(files) {
+  if (!files || !files.length) return;
+  say(`上传 ${files.length} 个文件…`, "busy");
+  let ok = 0, fail = [];
+  for (const f of files) {
+    const fd = new FormData();
+    fd.append("file", f);
+    try {
+      const r = await fetch("/api/xhs-data/upload", { method: "POST", body: fd });
+      const data = await r.json();
+      if (data.error) fail.push(f.name + ": " + data.error); else ok++;
+      if (data.status) applyStatus(data.status);
+    } catch (e) { fail.push(f.name + ": " + e); }
+  }
+  say(fail.length ? `上传完成，${ok} 成功；失败：${fail.join("；")}` : `上传并导入完成：${ok} 个文件`,
+      fail.length ? "err" : "ok");
+}
+
+$("#btn-import").onclick = doImport;
+$("#btn-refresh").onclick = refresh;
+
+$("#tbl thead").onclick = (e) => {
+  const th = e.target.closest("th");
+  if (!th) return;
+  const k = th.dataset.k;
+  if (SORT.k === k) SORT.dir *= -1; else { SORT.k = k; SORT.dir = -1; }
+  renderTable();
+};
+
+const drop = $("#drop"), fileInput = $("#file");
+drop.onclick = () => fileInput.click();
+fileInput.onchange = (e) => { uploadFiles(e.target.files); fileInput.value = ""; };
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => {
+  e.preventDefault(); drop.classList.add("over");
+}));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => {
+  e.preventDefault(); drop.classList.remove("over");
+}));
+drop.addEventListener("drop", (e) => uploadFiles(e.dataTransfer.files));
+
+refresh();
+</script>
+</body>
+</html>

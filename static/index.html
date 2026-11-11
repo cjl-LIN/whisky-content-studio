@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisky Content Studio</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">🥃 Whisky Content Studio</div>
+  <div class="sub">品饮正文 × 封面素材 → 组合卡片</div>
+  <button class="btn top-nav" onclick="location.hash='#/prompts'" title="文案链路上每一段提示词：看 / 改 / 还原">🧩 文案提示词</button>
+  <button class="btn top-nav" onclick="location.href='/xhs-data'" title="小红书导出数据 → 本地入库 → 笔记排行">📊 数据复盘</button>
+  <button class="btn top-new" onclick="openIntakeModal()">＋ 新建任务</button>
+</header>
+
+<main id="app"></main>
+
+<div id="modal" class="modal hidden"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

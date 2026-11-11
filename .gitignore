@@ -1,0 +1,30 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Runtime data — never commit user workspaces or databases
+data/
+content.db
+*.db
+*.sqlite
+*.sqlite-*
+workspaces/
+
+# Backups, editor debris, local probes
+.backup-*/
+_removed-*/
+.probe/
+*.bak
+*.bak-*
+_handoff-*.md
+
+# Dependencies and junk
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+.tmp/
+
+# Local generation history
+cover2_history.json
