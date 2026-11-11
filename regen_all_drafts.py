@@ -9,12 +9,13 @@
 import argparse
 import json
 import sqlite3
+import os
 import sys
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-BASE = "/Users/chenjl/Documents/whisky-content-studio"
+BASE = os.path.dirname(os.path.abspath(__file__))
 DB = BASE + "/data/content.db"
 API = "http://127.0.0.1:8002"
 
